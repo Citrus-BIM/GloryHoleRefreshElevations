@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<AssemblyName>GloryHoleRefreshElevations</AssemblyName>
 		<RootNamespace>GloryHoleRefreshElevations</RootNamespace>
@@ -13,4 +13,6 @@
 	<ItemGroup>
 		<Resource Include="Resources\citrus.ico" />
 	</ItemGroup>
+    <PropertyGroup><CitrusLicenseCleanCommandOutput>true</CitrusLicenseCleanCommandOutput></PropertyGroup>
+  <Import Project="..\licensing\PluginLicensing.import.props" />
 </Project>

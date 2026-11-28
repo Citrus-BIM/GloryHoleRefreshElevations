@@ -1,5 +1,6 @@
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
+using CitrusBIM.PluginLicensing;
 using Autodesk.Revit.UI.Selection;
 using System;
 using System.Collections.Generic;
@@ -74,6 +75,22 @@ namespace GloryHoleRefreshElevations
 
         private Result ExecuteCore(ExternalCommandData commandData)
         {
+            if (!PluginCommandLicense.TryAcquire(out var license, out var reason, out var offerPurchase, out var offerClientDownload))
+            {
+                if (offerClientDownload)
+                    PluginLicenseDialog.ShowClientDownload(commandData.Application.MainWindowHandle);
+                else if (offerPurchase)
+                    PluginLicenseDialog.ShowDenied(commandData.Application.MainWindowHandle);
+                else
+                    TaskDialog.Show("Citrus [BIM]", reason);
+                return Result.Cancelled;
+            }
+            using (license)
+                return ExecuteLicensed(commandData, license);
+        }
+
+        private Result ExecuteLicensed(ExternalCommandData commandData, PluginCommandLicense license)
+        {
             try { _ = GetPluginStartInfo(); } catch { }
 
             Document doc = commandData.Application.ActiveUIDocument.Document;
@@ -85,7 +102,7 @@ namespace GloryHoleRefreshElevations
 
             GloryHoleRefreshElevationsWPF gloryHoleRefreshElevationsWPF = new GloryHoleRefreshElevationsWPF(LevelRebindingService.CollectLevels(doc));
             gloryHoleRefreshElevationsWPF.ShowDialog();
-            if (gloryHoleRefreshElevationsWPF.DialogResult != true)
+            if (gloryHoleRefreshElevationsWPF.DialogResult != true || !license.TryContinue())
                 return Result.Cancelled;
 
             string refreshElevationsOptionButtonName = gloryHoleRefreshElevationsWPF.RefreshElevationsOptionButtonName;
@@ -180,6 +197,7 @@ namespace GloryHoleRefreshElevations
                     RefreshIntersection(doc, instance, gridLines, preferHostMaxDistFt,
                         heightMode, roundHolePositionIncrement, locationMode, roundHoleLocationIncrement);
             };
+            if (!license.TryContinue()) return Result.Cancelled;
             var report = LevelRebindingService.Execute(doc,
                 intersectionPointFamilyInstanceList.Concat(intersectionPointWeandrevitList),
                 rebind, selectedOnly, manual, targetLevelId, refresh,

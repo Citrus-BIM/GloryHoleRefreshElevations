@@ -1,0 +1,12 @@
+<Project>
+  <PropertyGroup>
+    <CitrusPluginLicenseSource Condition="'$(CitrusPluginLicenseSource)' == ''">$(MSBuildThisFileDirectory)..\..\..\Shared\PluginLicensing</CitrusPluginLicenseSource>
+    <CitrusUseLicensePackage Condition="'$(CitrusUseLicensePackage)' == '' and !Exists('$(CitrusPluginLicenseSource)\PluginLicensing.props')">true</CitrusUseLicensePackage>
+    <RestoreAdditionalProjectSources Condition="'$(CitrusUseLicensePackage)' == 'true'">$(RestoreAdditionalProjectSources);$(MSBuildThisFileDirectory)</RestoreAdditionalProjectSources>
+  </PropertyGroup>
+  <Import Project="$(CitrusPluginLicenseSource)\PluginLicensing.props" Condition="'$(CitrusUseLicensePackage)' != 'true'" />
+  <Import Project="$(CitrusPluginLicenseSource)\CommandOutput.targets" Condition="'$(CitrusUseLicensePackage)' != 'true' and '$(CitrusLicenseCleanCommandOutput)' == 'true'" />
+  <ItemGroup Condition="'$(CitrusUseLicensePackage)' == 'true'">
+    <PackageReference Include="CitrusBIM.PluginLicensing.Source" Version="[1.0.5]" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
