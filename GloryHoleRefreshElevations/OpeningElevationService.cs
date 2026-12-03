@@ -85,8 +85,11 @@ namespace GloryHoleRefreshElevations
                 offset = GetReportOffset(instance, profile, level);
             }
 
-            if (baseHeight != null) WriteDouble(baseHeight, BaseHeightName, level.Elevation, true);
-            WriteDouble(instance.get_Parameter(ReportOffset), ReportOffsetName, offset, true);
+            bool baseHeightChanged = baseHeight != null && WriteDouble(baseHeight, BaseHeightName, level.Elevation, true);
+            bool offsetChanged = WriteDouble(instance.get_Parameter(ReportOffset), ReportOffsetName, offset, true);
+            // A newly placed family's reported offset can still read as its old value after Set.
+            if (baseHeightChanged || offsetChanged)
+                instance.Document.Regenerate();
             VerifyReports(instance, profile, level);
         }
 
@@ -230,7 +233,7 @@ namespace GloryHoleRefreshElevations
             return parameter.AsDouble();
         }
 
-        private static void WriteDouble(Parameter parameter, string name, double value, bool allowReadonlyEquivalent = false)
+        private static bool WriteDouble(Parameter parameter, string name, double value, bool allowReadonlyEquivalent = false)
         {
             RequiredDouble(parameter, name);
             if (!IsFinite(value))
@@ -238,10 +241,11 @@ namespace GloryHoleRefreshElevations
             // Formula-driven report values may already be correct after regeneration.
             // No write is needed in that case, even when Revit marks the parameter read-only.
             if (parameter.HasValue && (parameter.AsDouble().Equals(value)
-                || (allowReadonlyEquivalent && parameter.IsReadOnly && Near(parameter.AsDouble(), value)))) return;
+                || (allowReadonlyEquivalent && parameter.IsReadOnly && Near(parameter.AsDouble(), value)))) return false;
             WritableDouble(parameter, name);
             if (!parameter.Set(value))
                 throw new InvalidOperationException("Revit не принял значение параметра «" + name + "».");
+            return true;
         }
 
         private static bool Near(double first, double second) => IsFinite(first) && IsFinite(second)

@@ -35,6 +35,43 @@ namespace GloryHoleRefreshElevations.Tests
             Assert.Equal(15, model.Point.Z);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void FirstWallRefreshVerifiesTheOffsetAfterTheFamilyRecalculates(bool settles)
+        {
+            var model = new Model();
+            model.Report.Value = 0.0;
+            double? pending = null;
+            model.Report.AfterSet = value =>
+            {
+                pending = (double)value;
+                model.Report.Value = 0.0;
+            };
+            model.Document.OnRegenerate = () =>
+            {
+                if (settles && pending.HasValue) model.Report.Value = pending.Value;
+            };
+
+            if (settles)
+            {
+                model.Refresh();
+                Assert.Equal(5, model.Report.AsDouble());
+                Assert.Equal(110, model.Base.AsDouble());
+            }
+            else
+            {
+                var error = Assert.Throws<InvalidOperationException>(() => model.Refresh());
+                Assert.Contains("Записанное смещение отверстия не соответствует", error.Message);
+                Assert.Equal(0, model.Report.AsDouble());
+                Assert.Equal(-99, model.Base.AsDouble());
+            }
+
+            Assert.Equal(model.Level.Id, model.Item.LevelId);
+            Assert.Equal(15, model.Point.Z);
+            Assert.Equal(5, model.NativeOffset.AsDouble());
+        }
+
         [Fact]
         public void FloorReportUsesActualHostLevelAndOffsetWithoutMovingTheHostOrOpening()
         {
@@ -182,10 +219,11 @@ namespace GloryHoleRefreshElevations.Tests
             {
                 regenerations++;
                 Assert.Equal(expectedMm / 304.8, model.NativeOffset.AsDouble(), 10);
-                Assert.Equal(-99, model.Report.AsDouble());
+                if (regenerations == 1) Assert.Equal(-99, model.Report.AsDouble());
+                else Assert.Equal(expectedMm / 304.8, model.Report.AsDouble(), 10);
             };
             model.Refresh(true, increment);
-            Assert.Equal(1, regenerations);
+            Assert.Equal(2, regenerations);
             Assert.Equal(expectedMm / 304.8, model.Report.AsDouble(), 10);
             Assert.Equal(model.Level.ProjectElevation + expectedMm / 304.8, model.Point.Z, 10);
         }

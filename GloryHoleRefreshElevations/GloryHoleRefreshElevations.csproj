@@ -3,6 +3,8 @@
 		<AssemblyName>GloryHoleRefreshElevations</AssemblyName>
 		<RootNamespace>GloryHoleRefreshElevations</RootNamespace>
 		<CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+		<DebugSymbols>false</DebugSymbols>
+		<DebugType>none</DebugType>
 	</PropertyGroup>
 	<PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
 		<GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
@@ -11,8 +13,8 @@
 		<PackageReference Include="System.Resources.Extensions" Version="8.0.0" IncludeAssets="build;compile" PrivateAssets="all" />
 	</ItemGroup>
 	<ItemGroup>
+		<None Remove="App.config" />
+		<None Include="..\data\*" Link="data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 		<Resource Include="Resources\citrus.ico" />
 	</ItemGroup>
-    <PropertyGroup><CitrusLicenseCleanCommandOutput>true</CitrusLicenseCleanCommandOutput></PropertyGroup>
-  <Import Project="..\licensing\PluginLicensing.import.props" />
 </Project>
