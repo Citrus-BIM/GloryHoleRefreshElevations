@@ -127,10 +127,12 @@ namespace GloryHoleRefreshElevations
                 throw new InvalidOperationException("Не удалось восстановить разворот отверстия");
             if (replacement.FacingFlipped != facingFlipped && !replacement.flipFacing())
                 throw new InvalidOperationException("Не удалось восстановить сторону отверстия");
+            document.Regenerate();
             // Two rotations reproduce the original full frame, including sloped hosts. Reflection
             // comes from the family flip controls and is checked separately after regeneration.
-            Align(replacement, replacement.GetTransform().BasisZ, transform.BasisZ);
-            Align(replacement, replacement.GetTransform().BasisX, transform.BasisX);
+            if (Align(replacement, replacement.GetTransform().BasisZ, transform.BasisZ))
+                document.Regenerate();
+            Align(replacement, replacement.GetTransform().BasisX, transform.BasisX, transform.BasisZ);
             return replacement;
         }
 
@@ -165,26 +167,52 @@ namespace GloryHoleRefreshElevations
             floorHostOffset?.Verify(replacement);
         }
 
-        private void Align(FamilyInstance replacement, XYZ from, XYZ to)
+        private bool Align(FamilyInstance replacement, XYZ from, XYZ to, XYZ? preferred180Axis = null)
         {
             var a = from.Normalize(); var b = to.Normalize();
             var cross = a.CrossProduct(b);
             double length = cross.GetLength(), dot = Math.Max(-1, Math.Min(1, a.DotProduct(b)));
-            if (length <= RebindLevelRules.Tolerance && dot > 0) return;
-            var axis = length > RebindLevelRules.Tolerance ? cross.Normalize()
-                : a.CrossProduct(Math.Abs(a.DotProduct(XYZ.BasisX)) < 0.9 ? XYZ.BasisX : XYZ.BasisY).Normalize();
+            if (length <= RebindLevelRules.Tolerance && dot > 0) return false;
+            XYZ axis;
+            if (length > RebindLevelRules.Tolerance)
+            {
+                axis = cross.Normalize();
+            }
+            else if (preferred180Axis != null && preferred180Axis.GetLength() > RebindLevelRules.Tolerance)
+            {
+                axis = preferred180Axis.Normalize();
+            }
+            else
+            {
+                axis = a.CrossProduct(Math.Abs(a.DotProduct(XYZ.BasisX)) < 0.9 ? XYZ.BasisX : XYZ.BasisY).Normalize();
+            }
             ElementTransformUtils.RotateElement(document, replacement.Id,
                 Line.CreateBound(point, point + axis), Math.Atan2(length, dot));
+            return true;
         }
 
-        private static readonly HashSet<string> PlacementParameters = new HashSet<string>(StringComparer.Ordinal)
+        private static readonly HashSet<BuiltInParameter> PlacementParameters = new HashSet<BuiltInParameter>
         {
-            "FAMILY_LEVEL_PARAM", "SCHEDULE_LEVEL_PARAM", "INSTANCE_SCHEDULE_ONLY_LEVEL_PARAM", "FAMILY_BASE_LEVEL_PARAM", "FAMILY_TOP_LEVEL_PARAM",
-            "INSTANCE_REFERENCE_LEVEL_PARAM", "INSTANCE_ELEVATION_PARAM", "INSTANCE_FREE_HOST_OFFSET_PARAM",
-            "INSTANCE_SILL_HEIGHT_PARAM", "INSTANCE_HEAD_HEIGHT_PARAM", "FAMILY_BASE_LEVEL_OFFSET_PARAM",
-            "FAMILY_TOP_LEVEL_OFFSET_PARAM", "HOST_ID_PARAM", "ELEM_TYPE_PARAM", "ELEM_FAMILY_PARAM",
-            "ELEM_FAMILY_AND_TYPE_PARAM", "ELEM_PARTITION_PARAM", "PHASE_CREATED", "PHASE_DEMOLISHED",
-            "DESIGN_OPTION_ID"
+            BuiltInParameter.FAMILY_LEVEL_PARAM,
+            BuiltInParameter.SCHEDULE_LEVEL_PARAM,
+            BuiltInParameter.INSTANCE_SCHEDULE_ONLY_LEVEL_PARAM,
+            BuiltInParameter.FAMILY_BASE_LEVEL_PARAM,
+            BuiltInParameter.FAMILY_TOP_LEVEL_PARAM,
+            BuiltInParameter.INSTANCE_REFERENCE_LEVEL_PARAM,
+            BuiltInParameter.INSTANCE_ELEVATION_PARAM,
+            BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM,
+            BuiltInParameter.INSTANCE_SILL_HEIGHT_PARAM,
+            BuiltInParameter.INSTANCE_HEAD_HEIGHT_PARAM,
+            BuiltInParameter.FAMILY_BASE_LEVEL_OFFSET_PARAM,
+            BuiltInParameter.FAMILY_TOP_LEVEL_OFFSET_PARAM,
+            BuiltInParameter.HOST_ID_PARAM,
+            BuiltInParameter.ELEM_TYPE_PARAM,
+            BuiltInParameter.ELEM_FAMILY_PARAM,
+            BuiltInParameter.ELEM_FAMILY_AND_TYPE_PARAM,
+            BuiltInParameter.ELEM_PARTITION_PARAM,
+            BuiltInParameter.PHASE_CREATED,
+            BuiltInParameter.PHASE_DEMOLISHED,
+            BuiltInParameter.DESIGN_OPTION_ID
         };
         private static readonly Guid BaseHeight = new Guid("9f5f7e49-616e-436f-9acc-5305f34b6933");
         private static readonly Guid ReportOffset = new Guid("515dc061-93ce-40e4-859a-e29224d80a10");
@@ -194,10 +222,11 @@ namespace GloryHoleRefreshElevations
             if (parameter.IsReadOnly || parameter.StorageType == StorageType.None) return false;
             if (parameter.IsShared && (parameter.GUID == BaseHeight || parameter.GUID == ReportOffset)) return false;
             var definition = parameter.Definition as InternalDefinition;
-            if (definition != null && PlacementParameters.Contains(definition.BuiltInParameter.ToString())) return false;
+            if (definition != null && PlacementParameters.Contains(definition.BuiltInParameter)) return false;
+            if (!parameter.HasValue) return false;
             if (IsCriticalParameter(parameter)) return true;
-            return parameter.HasValue && (parameter.StorageType != StorageType.String
-                || !string.IsNullOrWhiteSpace(parameter.AsString()));
+            return parameter.StorageType != StorageType.String
+                || !string.IsNullOrWhiteSpace(parameter.AsString());
         }
 
         private static bool IsCriticalParameter(Parameter parameter)

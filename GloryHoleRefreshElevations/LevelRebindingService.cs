@@ -165,6 +165,8 @@ namespace GloryHoleRefreshElevations
 
         internal static bool IsFinishedOpening(FamilyInstance instance)
         {
+            if (instance?.Symbol?.Family == null)
+                return false;
             return OpeningRebindingRules.IsOpening(instance.Symbol.get_Parameter(FamilyCode)?.AsString() ?? string.Empty,
                 instance.Symbol.Family.Name);
         }
@@ -406,10 +408,12 @@ namespace GloryHoleRefreshElevations
         private static void ValidateInstance(Document doc, FamilyInstance instance,
             out RebindTaskProfile profile, out BuiltInParameter placementOffset, out Level? level)
         {
+            if (instance?.Symbol?.Family == null)
+                throw new SkipException("Отсутствуют данные семейства элемента");
             profile = RebindLevelRules.GetProfile(instance.Symbol.get_Parameter(FamilyCode)?.AsString() ?? string.Empty,
                 instance.Symbol.Family.Name);
             if (profile == RebindTaskProfile.Unsupported
-                || !instance.Category.Id.Equals(new ElementId(BuiltInCategory.OST_GenericModel)))
+                || !(instance.Category?.Id.Equals(new ElementId(BuiltInCategory.OST_GenericModel)) == true))
                 throw new SkipException("Не является поддерживаемой болванкой");
             if (instance.Pinned) throw new SkipException("Элемент закреплён");
             if (!instance.GroupId.Equals(ElementId.InvalidElementId))

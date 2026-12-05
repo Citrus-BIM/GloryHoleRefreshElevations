@@ -80,9 +80,12 @@ namespace GloryHoleRefreshElevations
                     throw new InvalidOperationException("Шаг округления высоты должен быть неотрицательным числом.");
                 double rounded = mmIncrement == 0 ? Math.Round(offset, 6)
                     : Math.Round(Math.Round(offset * 304.8, 2) / mmIncrement) * mmIncrement / 304.8;
-                WriteDouble(instance.get_Parameter(BuiltInParameter.INSTANCE_ELEVATION_PARAM), NativeOffsetName, rounded);
-                instance.Document.Regenerate();
-                offset = GetReportOffset(instance, profile, level);
+                if (!(instance.Pinned && Near(offset, rounded)))
+                {
+                    WriteDouble(instance.get_Parameter(BuiltInParameter.INSTANCE_ELEVATION_PARAM), NativeOffsetName, rounded);
+                    instance.Document.Regenerate();
+                    offset = GetReportOffset(instance, profile, level);
+                }
             }
 
             bool baseHeightChanged = baseHeight != null && WriteDouble(baseHeight, BaseHeightName, level.Elevation, true);

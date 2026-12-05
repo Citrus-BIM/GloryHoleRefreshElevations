@@ -1,59 +1,99 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
+using System.Reflection;
+using System.Xml;
 using System.Xml.Serialization;
 
 namespace GloryHoleRefreshElevations
 {
     public class GloryHoleRefreshElevationsSettings
     {
-        public string RefreshElevationsOptionButtonName { get; set; }
-        public string RoundHolesPositionButtonName { get; set; }
-        public string RoundHolePositionIncrementValue { get; set; }
+        public string RefreshElevationsOptionButtonName { get; set; } = "rbt_AllProject";
+        public string RoundHolesPositionButtonName { get; set; } = "radioButton_RoundHolesPositionYes";
+        public string RoundHolePositionIncrementValue { get; set; } = "5";
 
-        public string RoundHolesLocationButtonName { get; set; }
-        public string RoundHoleLocationIncrementValue { get; set; }
+        public string RoundHolesLocationButtonName { get; set; } = "radioButton_RoundHolesLocationNo";
+        public string RoundHoleLocationIncrementValue { get; set; } = "5";
 
-        public bool UpdaterOn { get; set; }
+        public bool UpdaterOn { get; set; } = true;
 
-        public static GloryHoleRefreshElevationsSettings GetSettings()
+        private static string? GetDefaultSettingsFilePath()
         {
-            GloryHoleRefreshElevationsSettings gloryHoleRefreshElevationsSettings = null;
-            string assemblyPathAll = System.Reflection.Assembly.GetExecutingAssembly().Location;
-            string fileName = "GloryHoleRefreshElevationsSettings.xml";
-            string assemblyPath = assemblyPathAll.Replace("GloryHoleRefreshElevations.dll", fileName);
-
-            if (File.Exists(assemblyPath))
-            {
-                using (FileStream fs = new FileStream(assemblyPath, FileMode.Open))
-                {
-                    XmlSerializer xSer = new XmlSerializer(typeof(GloryHoleRefreshElevationsSettings));
-                    gloryHoleRefreshElevationsSettings = xSer.Deserialize(fs) as GloryHoleRefreshElevationsSettings;
-                    fs.Close();
-                }
-            }
-            else
-            {
-                gloryHoleRefreshElevationsSettings = null;
-            }
-
-            return gloryHoleRefreshElevationsSettings;
+            string? assemblyPath = Assembly.GetExecutingAssembly().Location;
+            string? directory = string.IsNullOrWhiteSpace(assemblyPath)
+                ? null
+                : Path.GetDirectoryName(assemblyPath);
+            return string.IsNullOrWhiteSpace(directory)
+                ? null
+                : Path.Combine(directory, "GloryHoleRefreshElevationsSettings.xml");
         }
 
-        public void SaveSettings()
+        public static GloryHoleRefreshElevationsSettings? GetSettings(string? overrideFilePath = null)
         {
-            string assemblyPathAll = System.Reflection.Assembly.GetExecutingAssembly().Location;
-            string fileName = "GloryHoleRefreshElevationsSettings.xml";
-            string assemblyPath = assemblyPathAll.Replace("GloryHoleRefreshElevations.dll", fileName);
+            string? filePath = string.IsNullOrWhiteSpace(overrideFilePath)
+                ? GetDefaultSettingsFilePath()
+                : overrideFilePath;
+            if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+                return null;
 
-            if (File.Exists(assemblyPath))
+            try
             {
-                File.Delete(assemblyPath);
+                using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                var readerSettings = new XmlReaderSettings
+                {
+                    DtdProcessing = DtdProcessing.Prohibit,
+                    XmlResolver = null
+                };
+                using XmlReader reader = XmlReader.Create(fs, readerSettings);
+                var serializer = new XmlSerializer(typeof(GloryHoleRefreshElevationsSettings));
+                return serializer.Deserialize(reader) as GloryHoleRefreshElevationsSettings;
             }
-
-            using (FileStream fs = new FileStream(assemblyPath, FileMode.Create))
+            catch
             {
-                XmlSerializer xSer = new XmlSerializer(typeof(GloryHoleRefreshElevationsSettings));
-                xSer.Serialize(fs, this);
-                fs.Close();
+                return null;
+            }
+        }
+
+        public void SaveSettings(string? overrideFilePath = null)
+        {
+            string? filePath = string.IsNullOrWhiteSpace(overrideFilePath)
+                ? GetDefaultSettingsFilePath()
+                : overrideFilePath;
+            if (string.IsNullOrWhiteSpace(filePath))
+                throw new InvalidOperationException("Не определён путь к файлу настроек.");
+
+            string? directory = Path.GetDirectoryName(filePath);
+            if (!string.IsNullOrWhiteSpace(directory))
+                Directory.CreateDirectory(directory);
+
+            string tempPath = Path.Combine(
+                directory ?? string.Empty,
+                Path.GetFileName(filePath) + "." + Guid.NewGuid().ToString("N") + ".tmp");
+
+            try
+            {
+                using (var fs = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    var serializer = new XmlSerializer(typeof(GloryHoleRefreshElevationsSettings));
+                    serializer.Serialize(fs, this);
+                    fs.Flush(true);
+                }
+
+                if (File.Exists(filePath))
+                {
+                    File.Replace(tempPath, filePath, null, ignoreMetadataErrors: true);
+                }
+                else
+                {
+                    File.Move(tempPath, filePath);
+                }
+            }
+            finally
+            {
+                if (File.Exists(tempPath))
+                {
+                    try { File.Delete(tempPath); } catch { }
+                }
             }
         }
     }

@@ -24,6 +24,8 @@
     <Compile Include="..\GloryHoleRefreshElevations\OpeningReplacementSnapshot.cs" Link="Production\OpeningReplacementSnapshot.cs" />
     <Compile Include="..\GloryHoleRefreshElevations\OpeningReplacementException.cs" Link="Production\OpeningReplacementException.cs" />
     <Compile Include="..\GloryHoleRefreshElevations\OpeningReplacementDependencyPolicy.cs" Link="Production\OpeningReplacementDependencyPolicy.cs" />
+    <Compile Include="..\GloryHoleRefreshElevations\RefreshGeometryRules.cs" Link="Production\RefreshGeometryRules.cs" />
+    <Compile Include="..\GloryHoleRefreshElevations\GloryHoleRefreshElevationsSettings.cs" Link="Production\GloryHoleRefreshElevationsSettings.cs" />
   </ItemGroup>
   <ItemGroup><Compile Include="..\GloryHoleRefreshElevations\OpeningRefreshRules.cs" Link="Production\OpeningRefreshRules.cs" /></ItemGroup>
 </Project>

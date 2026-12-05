@@ -7,6 +7,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Interop;
 
 namespace GloryHoleRefreshElevations
 {
@@ -74,16 +76,20 @@ namespace GloryHoleRefreshElevations
 
         private Result ExecuteCore(ExternalCommandData commandData)
         {
-            try { _ = GetPluginStartInfo(); } catch { }
+            try { _ = GetPluginStartInfoAsync(); } catch { }
 
-            Document doc = commandData.Application.ActiveUIDocument.Document;
-            Selection sel = commandData.Application.ActiveUIDocument.Selection;
-
-            // Оси: хост + все загруженные связи (в координатах хоста)
-            List<GridLine2D> gridLines = CollectAllGridLinesInHostXY(doc);
-            double preferHostMaxDistFt = MmToFt(PREFER_HOST_MAX_DISTANCE_MM);
+            UIDocument? uidoc = commandData?.Application?.ActiveUIDocument;
+            Document? doc = uidoc?.Document;
+            if (doc == null || doc.IsReadOnly || doc.IsFamilyDocument)
+            {
+                TaskDialog.Show("Обновить отметки", "Откройте модель проекта, доступную для изменения.");
+                return Result.Cancelled;
+            }
+            Selection sel = uidoc!.Selection;
 
             GloryHoleRefreshElevationsWPF gloryHoleRefreshElevationsWPF = new GloryHoleRefreshElevationsWPF(LevelRebindingService.CollectLevels(doc));
+            new WindowInteropHelper(gloryHoleRefreshElevationsWPF).Owner = commandData!.Application.MainWindowHandle;
+            gloryHoleRefreshElevationsWPF.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             gloryHoleRefreshElevationsWPF.ShowDialog();
             if (gloryHoleRefreshElevationsWPF.DialogResult != true)
                 return Result.Cancelled;
@@ -99,6 +105,11 @@ namespace GloryHoleRefreshElevations
             bool manual = gloryHoleRefreshElevationsWPF.RebindToSelectedLevel;
             string targetLevelId = gloryHoleRefreshElevationsWPF.SelectedRebindLevelUniqueId;
 
+            double preferHostMaxDistFt = MmToFt(PREFER_HOST_MAX_DISTANCE_MM);
+            List<GridLine2D> gridLines = roundHolesLocationButtonName == "radioButton_RoundHolesLocationYes"
+                ? CollectAllGridLinesInHostXY(doc)
+                : new List<GridLine2D>();
+
             List<FamilyInstance> intersectionPointFamilyInstanceList = null;
             List<FamilyInstance> intersectionPointWeandrevitList = null;
 
@@ -111,13 +122,16 @@ namespace GloryHoleRefreshElevations
                     .Cast<FamilyInstance>()
                     .Where(ip =>
                     {
-                        string familyName = ip.Symbol.Family.Name;
-                        string familyCode = ip.Symbol.get_Parameter(gh_FamilyCode)?.AsString();
+                        string? familyName = ip.Symbol?.Family?.Name;
+                        if (string.IsNullOrWhiteSpace(familyName))
+                            return false;
 
-                        if (validFamilies.Contains(familyName))
+                        string? familyCode = ip.Symbol!.get_Parameter(gh_FamilyCode)?.AsString()?.Trim();
+
+                        if (validFamilies.Contains(familyName!))
                             return true;
 
-                        if (!string.IsNullOrWhiteSpace(familyCode) && validCodes.Contains(familyCode))
+                        if (!string.IsNullOrWhiteSpace(familyCode) && validCodes.Contains(familyCode!))
                             return true;
 
                         return false;
@@ -129,7 +143,7 @@ namespace GloryHoleRefreshElevations
                     .OfClass(typeof(FamilyInstance))
                     .WhereElementIsNotElementType()
                     .Cast<FamilyInstance>()
-                    .Where(ip => OpeningRebindingRules.IsWindowFamily(ip.Symbol.Family.Name))
+                    .Where(ip => OpeningRebindingRules.IsWindowFamily(ip.Symbol?.Family?.Name))
                     .ToList();
             }
             else
@@ -194,6 +208,9 @@ namespace GloryHoleRefreshElevations
             string roundHolesPositionButtonName, double roundHolePositionIncrement,
             string roundHolesLocationButtonName, double roundHoleLocationIncrement)
         {
+            if (intersectionPoint?.Symbol?.Family == null)
+                throw new InvalidOperationException("Отсутствуют данные семейства элемента.");
+
             bool finished = LevelRebindingService.IsFinishedOpening(intersectionPoint);
             var profile = finished ? OpeningElevationService.GetProfile(intersectionPoint)
                 : RebindLevelRules.GetProfile(intersectionPoint.Symbol.get_Parameter(gh_FamilyCode)?.AsString(),
@@ -202,6 +219,20 @@ namespace GloryHoleRefreshElevations
                 throw new InvalidOperationException("Неподдерживаемое или противоречивое семейство элемента.");
             bool slab = RebindLevelRules.IsSlab(profile);
             bool roundHeight = roundHolesPositionButtonName == "radioButton_RoundHolesPositionYes";
+
+            if (roundHolesLocationButtonName == "radioButton_RoundHolesLocationYes"
+                && !intersectionPoint.Pinned
+                && intersectionPoint.Location is LocationPoint location)
+            {
+                bool alignByEdges = profile == RebindTaskProfile.WallRectangular || profile == RebindTaskProfile.SlabRectangular;
+                if (slab)
+                    RoundHolesPositionInSlabs(doc, gridLines, preferHostMaxDistFt, roundHoleLocationIncrement,
+                        location.Point, intersectionPoint, alignByEdges);
+                else
+                    RoundHolesPositionInWalls(doc, gridLines, preferHostMaxDistFt, roundHoleLocationIncrement,
+                        location.Point, intersectionPoint, alignByEdges);
+            }
+
             if (finished)
             {
                 OpeningElevationService.Refresh(intersectionPoint, roundHeight, roundHolePositionIncrement);
@@ -213,34 +244,35 @@ namespace GloryHoleRefreshElevations
                     throw new InvalidOperationException("Не задан уровень. Включите «Перепривязать к уровням».");
                 var reportOffset = RequiredParameter(intersectionPoint.get_Parameter(levelOffsetGuid),
                     "ADSK_Размер_Смещение от уровня");
-                RequiredParameter(intersectionPoint.get_Parameter(heightOfBaseLevelGuid),
-                    "Рзм.ВысотаБазовогоУровня").Set(baseLevel.Elevation);
-                if (slab)
-                {
-                    reportOffset.Set(NativeOffset(intersectionPoint, BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM) - 50 / 304.8);
-                }
-                else
-                {
-                    double offset = NativeOffset(intersectionPoint, BuiltInParameter.INSTANCE_ELEVATION_PARAM);
-                    if (roundHeight)
-                    {
-                        offset = RoundToIncrement(offset, roundHolePositionIncrement);
-                        intersectionPoint.get_Parameter(BuiltInParameter.INSTANCE_ELEVATION_PARAM).Set(offset);
-                    }
-                    reportOffset.Set(offset);
-                }
-            }
+                var baseHeight = RequiredParameter(intersectionPoint.get_Parameter(heightOfBaseLevelGuid),
+                    "Рзм.ВысотаБазовогоУровня");
+                if (!baseHeight.IsReadOnly)
+                    baseHeight.Set(baseLevel.Elevation);
 
-            if (roundHolesLocationButtonName == "radioButton_RoundHolesLocationYes"
-                && intersectionPoint.Location is LocationPoint location)
-            {
-                bool alignByEdges = profile == RebindTaskProfile.WallRectangular || profile == RebindTaskProfile.SlabRectangular;
                 if (slab)
-                    RoundHolesPositionInSlabs(doc, gridLines, preferHostMaxDistFt, roundHoleLocationIncrement,
-                        location.Point, intersectionPoint, alignByEdges);
+                {
+                    double slabOffset = NativeOffset(intersectionPoint, BuiltInParameter.INSTANCE_FREE_HOST_OFFSET_PARAM) - 50 / 304.8;
+                    if (!reportOffset.IsReadOnly)
+                        reportOffset.Set(slabOffset);
+                }
                 else
-                    RoundHolesPositionInWalls(doc, gridLines, preferHostMaxDistFt, roundHoleLocationIncrement,
-                        location.Point, intersectionPoint, alignByEdges);
+                {
+                    Parameter nativeParam = RequiredParameter(
+                        intersectionPoint.get_Parameter(BuiltInParameter.INSTANCE_ELEVATION_PARAM),
+                        "Смещение от уровня");
+                    double offset = nativeParam.AsDouble();
+                    if (roundHeight && !intersectionPoint.Pinned && !nativeParam.IsReadOnly)
+                    {
+                        double rounded = RoundToIncrement(offset, roundHolePositionIncrement);
+                        if (Math.Abs(rounded - offset) > RebindLevelRules.Tolerance && nativeParam.Set(rounded))
+                        {
+                            doc.Regenerate();
+                            offset = nativeParam.AsDouble();
+                        }
+                    }
+                    if (!reportOffset.IsReadOnly)
+                        reportOffset.Set(offset);
+                }
             }
         }
 
@@ -305,23 +337,15 @@ namespace GloryHoleRefreshElevations
 
         private double RoundToIncrement(double value, double increment)
         {
-            if (increment == 0)
-                return Math.Round(value, 6);
-
-            return Math.Round(Math.Round(value * 304.8, 2) / increment) * increment / 304.8;
+            return RefreshGeometryRules.TryRoundToIncrementMm(value, increment, out double rounded)
+                ? rounded
+                : value;
         }
 
         private static bool IsCategory(Element element, BuiltInCategory builtInCategory)
         {
-            var categoryId = element?.Category?.Id;
-            if (categoryId == null)
-                return false;
-
-#if R2019 || R2020 || R2021 || R2022 || R2023 || R2024
-            return categoryId.IntegerValue == (int)builtInCategory;
-#else
-            return categoryId.Value == new ElementId(builtInCategory).Value;
-#endif
+            ElementId? categoryId = element?.Category?.Id;
+            return categoryId != null && categoryId.Equals(new ElementId(builtInCategory));
         }
 
         private static double MmToFt(double mm) => mm / MM_PER_FOOT;
@@ -551,14 +575,29 @@ namespace GloryHoleRefreshElevations
 
             XYZ originXY = ToXY(originIntersectionCurve);
 
-            XYZ facingXY = SafeNormalize2D(intersectionPoint.FacingOrientation, XYZ.BasisY);
-            XYZ handXY = SafeNormalize2D(intersectionPoint.HandOrientation, XYZ.BasisX);
+            var axes = RefreshGeometryRules.ResolveHorizontalSlabAxes(
+                intersectionPoint.HandOrientation.X, intersectionPoint.HandOrientation.Y,
+                intersectionPoint.FacingOrientation.X, intersectionPoint.FacingOrientation.Y);
+            XYZ handXY = new XYZ(axes.HandXY.X, axes.HandXY.Y, 0);
+            XYZ facingXY = new XYZ(axes.FacingXY.X, axes.FacingXY.Y, 0);
 
             var gridHand = GetClosestPerpendicularGridLinePreferHost(
-                gridLines, originIntersectionCurve, intersectionPoint.HandOrientation, preferHostMaxDistFt);
+                gridLines, originIntersectionCurve, handXY, preferHostMaxDistFt);
 
             var gridFacing = GetClosestPerpendicularGridLinePreferHost(
-                gridLines, originIntersectionCurve, intersectionPoint.FacingOrientation, preferHostMaxDistFt);
+                gridLines, originIntersectionCurve, facingXY, preferHostMaxDistFt);
+
+            if (gridHand?.Line2D != null && gridFacing?.Line2D != null)
+            {
+                long? handGridId = GetGridIdValue(gridHand.SourceGridId);
+                long? facingGridId = GetGridIdValue(gridFacing.SourceGridId);
+                if (RefreshGeometryRules.AreGridDirectionsParallelOrSame(
+                    handGridId, gridHand.Line2D.Direction.X, gridHand.Line2D.Direction.Y,
+                    facingGridId, gridFacing.Line2D.Direction.X, gridFacing.Line2D.Direction.Y))
+                {
+                    gridFacing = null;
+                }
+            }
 
             if (gridHand?.Line2D == null && gridFacing?.Line2D == null)
                 return;
@@ -638,28 +677,51 @@ namespace GloryHoleRefreshElevations
                 ElementTransformUtils.MoveElement(doc, intersectionPoint.Id, -finalMoveXY);
         }
 
-        private static async Task GetPluginStartInfo()
+        private static long? GetGridIdValue(ElementId? id)
         {
-            Assembly thisAssembly = Assembly.GetExecutingAssembly();
-            string assemblyName = "GloryHoleRefreshElevations";
-            string assemblyNameRus = "Обновить отметки";
-            string assemblyFolderPath = Path.GetDirectoryName(thisAssembly.Location);
+            if (id == null || id.Equals(ElementId.InvalidElementId))
+                return null;
+#if R2019 || R2020 || R2021 || R2022 || R2023
+            return id.IntegerValue;
+#else
+            return id.Value;
+#endif
+        }
 
-            int lastBackslashIndex = assemblyFolderPath.LastIndexOf("\\");
-            string dllPath = assemblyFolderPath.Substring(0, lastBackslashIndex + 1) + "PluginInfoCollector\\PluginInfoCollector.dll";
-
-            Assembly assembly = Assembly.LoadFrom(dllPath);
-            Type type = assembly.GetType("PluginInfoCollector.InfoCollector");
-
-            if (type != null)
+        private static async Task GetPluginStartInfoAsync()
+        {
+            try
             {
-                object instance = Activator.CreateInstance(type);
+                string assemblyLocation = Assembly.GetExecutingAssembly().Location;
+                string? assemblyFolderPath = string.IsNullOrWhiteSpace(assemblyLocation)
+                    ? null
+                    : Path.GetDirectoryName(assemblyLocation);
+                string? parentFolder = string.IsNullOrWhiteSpace(assemblyFolderPath)
+                    ? null
+                    : Path.GetDirectoryName(assemblyFolderPath);
+                if (string.IsNullOrWhiteSpace(parentFolder))
+                    return;
+
+                string dllPath = Path.Combine(parentFolder, "PluginInfoCollector", "PluginInfoCollector.dll");
+                if (!File.Exists(dllPath))
+                    return;
+
+                Assembly assembly = Assembly.LoadFrom(dllPath);
+                Type? type = assembly.GetType("PluginInfoCollector.InfoCollector");
+                if (type == null)
+                    return;
+
+                object? instance = Activator.CreateInstance(type);
                 var method = type.GetMethod("CollectPluginUsageAsync");
-                if (method != null)
-                {
-                    Task task = (Task)method.Invoke(instance, new object[] { assemblyName, assemblyNameRus });
-                    await task;
-                }
+                if (instance == null || method == null)
+                    return;
+
+                if (method.Invoke(instance, new object[] { "GloryHoleRefreshElevations", "Обновить отметки" }) is Task task)
+                    await task.ConfigureAwait(false);
+            }
+            catch
+            {
+                // Telemetry failure must never interrupt command execution.
             }
         }
     }

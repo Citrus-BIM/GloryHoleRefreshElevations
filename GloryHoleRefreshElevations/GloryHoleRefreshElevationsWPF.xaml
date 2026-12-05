@@ -3,22 +3,20 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:local="clr-namespace:GloryHoleRefreshElevations"
         mc:Ignorable="d"
         Title="Обновить отметки"
         SizeToContent="Height"
-        Width="430"
-        MinHeight="430"
-        MinWidth="430"
-        MaxWidth="430"
+        Width="432"
+        MinWidth="432"
+        MaxWidth="432"
         WindowStyle="SingleBorderWindow"
         ResizeMode="NoResize"
         Icon="Resources/citrus.ico"
         WindowStartupLocation="CenterScreen"
         FontFamily="{DynamicResource BaseFont}"
-        FontSize="{DynamicResource FontSizeBase}"
-        Foreground="{DynamicResource TextBrush}"
-        Background="{DynamicResource PageBgBrush}"
+        FontSize="12.5"
+        Foreground="#111827"
+        Background="#F9FAFB"
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="Auto"
         TextOptions.TextHintingMode="Fixed"
@@ -29,281 +27,551 @@
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="CitrusTheme/CitrusTheme.xaml"/>
+                <ResourceDictionary Source="/GloryHoleRefreshElevations;component/CitrusTheme/CitrusTheme.xaml"/>
             </ResourceDictionary.MergedDictionaries>
+
+            <SolidColorBrush x:Key="CanvasBgBrush" Color="#F9FAFB"/>
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#E5E7EB"/>
+            <SolidColorBrush x:Key="FieldBorderBrush" Color="#D1D5DB"/>
+            <SolidColorBrush x:Key="SubtleSurfaceBrush" Color="#F3F4F6"/>
+            <SolidColorBrush x:Key="MutedTextBrush" Color="#9CA3AF"/>
+            <SolidColorBrush x:Key="SubtleTextLocalBrush" Color="#6B7280"/>
+            <SolidColorBrush x:Key="CitrusOrangeBrush" Color="#F97316"/>
+            <SolidColorBrush x:Key="CitrusOrangeHoverBrush" Color="#EA580C"/>
+            <SolidColorBrush x:Key="DangerBorderBrush" Color="#DC2626"/>
+            <SolidColorBrush x:Key="DangerBgBrush" Color="#FEF2F2"/>
+            <SolidColorBrush x:Key="DangerBorderSoftBrush" Color="#FECACA"/>
+            <SolidColorBrush x:Key="WarnBgBrush" Color="#FFFBEB"/>
+            <SolidColorBrush x:Key="WarnBorderBrush" Color="#FDE68A"/>
+            <SolidColorBrush x:Key="WarnTextBrush" Color="#92400E"/>
+
+            <Style x:Key="NumericBoxStyle" TargetType="TextBox">
+                <Setter Property="Width" Value="68"/>
+                <Setter Property="Height" Value="28"/>
+                <Setter Property="Padding" Value="6,0,8,0"/>
+                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="FontWeight" Value="Medium"/>
+                <Setter Property="Foreground" Value="#111827"/>
+                <Setter Property="Background" Value="#FFFFFF"/>
+                <Setter Property="BorderBrush" Value="{StaticResource FieldBorderBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="HorizontalContentAlignment" Value="Right"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="TextWrapping" Value="NoWrap"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TextBox">
+                            <Border x:Name="Bd"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="6">
+                                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="BorderBrush" Value="#9CA3AF"/>
+                    </Trigger>
+                    <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Setter Property="BorderBrush" Value="{StaticResource CitrusOrangeBrush}"/>
+                    </Trigger>
+                    <Trigger Property="IsEnabled" Value="False">
+                        <Setter Property="Background" Value="{StaticResource SubtleSurfaceBrush}"/>
+                        <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}"/>
+                        <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}"/>
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style x:Key="CompactCheckBoxStyle" TargetType="CheckBox">
+                <Setter Property="Foreground" Value="#111827"/>
+                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="CheckBox">
+                            <Grid Background="Transparent">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="Box"
+                                        Grid.Column="0"
+                                        Width="14"
+                                        Height="14"
+                                        CornerRadius="3"
+                                        Margin="0,0,8,0"
+                                        VerticalAlignment="Center"
+                                        Background="#FFFFFF"
+                                        BorderBrush="#9CA3AF"
+                                        BorderThickness="1">
+                                    <Path x:Name="CheckGlyph"
+                                          Visibility="Collapsed"
+                                          Stretch="Uniform"
+                                          Margin="2"
+                                          Data="M 0 4 L 3 7 L 8 0"
+                                          StrokeThickness="1.8"
+                                          Stroke="#FFFFFF"/>
+                                </Border>
+                                <ContentPresenter Grid.Column="1"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalAlignment="Left"/>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Box" Property="BorderBrush" Value="#6B7280"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="Box" Property="Background" Value="{StaticResource CitrusOrangeBrush}"/>
+                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource CitrusOrangeBrush}"/>
+                                    <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Foreground" Value="#9CA3AF"/>
+                                    <Setter TargetName="Box" Property="Background" Value="{StaticResource SubtleSurfaceBrush}"/>
+                                    <Setter TargetName="Box" Property="BorderBrush" Value="{StaticResource FieldBorderBrush}"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="SegmentedTabStyle" TargetType="RadioButton">
+                <Setter Property="Height" Value="27"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="FontWeight" Value="Medium"/>
+                <Setter Property="Foreground" Value="#6B7280"/>
+                <Setter Property="Background" Value="Transparent"/>
+                <Setter Property="BorderBrush" Value="Transparent"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RadioButton">
+                            <Border x:Name="SegBd"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="8,0">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Foreground" Value="#111827"/>
+                                </Trigger>
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter Property="Foreground" Value="#111827"/>
+                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                    <Setter TargetName="SegBd" Property="Background" Value="#FFFFFF"/>
+                                    <Setter TargetName="SegBd" Property="BorderBrush" Value="{StaticResource CardBorderBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Foreground" Value="#9CA3AF"/>
+                                    <Setter Property="Opacity" Value="0.55"/>
+                                    <Setter Property="Cursor" Value="Arrow"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="CompactComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                <Setter Property="Height" Value="28"/>
+                <Setter Property="Padding" Value="8,2"/>
+                <Setter Property="FontSize" Value="12"/>
+                <Setter Property="Foreground" Value="#111827"/>
+                <Setter Property="BorderBrush" Value="{StaticResource FieldBorderBrush}"/>
+            </Style>
+
+            <Style x:Key="FooterCancelButtonStyle" TargetType="Button">
+                <Setter Property="Height" Value="31"/>
+                <Setter Property="MinWidth" Value="86"/>
+                <Setter Property="Padding" Value="14,0"/>
+                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Foreground" Value="#111827"/>
+                <Setter Property="Background" Value="#FFFFFF"/>
+                <Setter Property="BorderBrush" Value="{StaticResource FieldBorderBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="7"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource SubtleSurfaceBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#E5E7EB"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.55"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="FooterPrimaryButtonStyle" TargetType="Button">
+                <Setter Property="Height" Value="31"/>
+                <Setter Property="MinWidth" Value="112"/>
+                <Setter Property="Padding" Value="16,0"/>
+                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="FontWeight" Value="SemiBold"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter Property="Background" Value="{StaticResource CitrusOrangeBrush}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource CitrusOrangeBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Bd"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="7"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{StaticResource CitrusOrangeHoverBrush}"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource CitrusOrangeHoverBrush}"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="#C2410C"/>
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="#C2410C"/>
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.55"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid Margin="10,0,10,10">
+    <Grid Background="{StaticResource CanvasBgBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
-                      HorizontalScrollBarVisibility="Disabled" Focusable="False">
-        <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
 
-        <GroupBox x:Name="groupBox_RefreshElevationsOption"
-                  Grid.Row="0"
-                  Header="Выберите опцию:"
-                  Margin="0,0,0,8">
-            <Grid Margin="8,0,8,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
+        <ScrollViewer Grid.Row="0"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      Focusable="False">
+            <StackPanel Margin="14,12">
 
-                <RadioButton x:Name="rbt_AllProject"
-                             Grid.Column="0"
-                             Content="Во всем проекте"
-                             Height="32"
-                             HorizontalAlignment="Center"
-                             VerticalAlignment="Center"
-                             VerticalContentAlignment="Center"
-                             Padding="5,0,0,0"
-                             IsChecked="True"
-                             Checked="RefreshScope_Checked"/>
-
-                <RadioButton x:Name="rbt_SelectedItems"
-                             Grid.Column="1"
-                             Content="В выбранных элементах"
-                             Height="32"
-                             HorizontalAlignment="Center"
-                             VerticalAlignment="Center"
-                             VerticalContentAlignment="Center"
-                             Padding="5,0,0,0"
-                             Checked="RefreshScope_Checked"/>
-            </Grid>
-        </GroupBox>
-
-        <GroupBox x:Name="groupBox_RoundHolesPosition"
-                  Grid.Row="1"
-                  Header="Округлять отметки отверстий в стенах:"
-                  Margin="0,0,0,8">
-            <Grid Margin="8,0,8,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-
-                <RadioButton x:Name="radioButton_RoundHolesPositionYes"
-                             Grid.Column="0"
-                             Content="Да"
-                             Width="45"
-                             Height="32"
-                             HorizontalAlignment="Center"
-                             VerticalAlignment="Center"
-                             VerticalContentAlignment="Center"
-                             IsChecked="True"
-                             Checked="radioButton_RoundHolesPosition_Checked"/>
-
-                <RadioButton x:Name="radioButton_RoundHolesPositionNo"
-                             Grid.Column="1"
-                             Content="Нет"
-                             Width="45"
-                             Height="32"
-                             HorizontalAlignment="Center"
-                             VerticalAlignment="Center"
-                             VerticalContentAlignment="Center"
-                             Checked="radioButton_RoundHolesPosition_Checked"/>
-            </Grid>
-        </GroupBox>
-
-        <Grid Grid.Row="2" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="240"/>
-                <ColumnDefinition Width="50"/>
-                <ColumnDefinition Width="30"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <Label x:Name="label_RoundHolePosition"
-                   Grid.Column="0"
-                   Content="Округлять отметки отверстий до:"
-                   Height="32"
-                   VerticalContentAlignment="Center"
-                   IsEnabled="False"/>
-
-            <TextBox x:Name="textBox_RoundHolePositionIncrement"
-                     Grid.Column="1"
-                     Text="5"
-                     Width="50"
-                     Height="32"
-                     VerticalContentAlignment="Center"
-                     HorizontalContentAlignment="Center"
-                     TextWrapping="Wrap"
-                     SpellCheck.IsEnabled="True"
-                     IsEnabled="False"/>
-
-            <Label x:Name="label_RoundHolePositionMM"
-                   Grid.Column="2"
-                   Content="мм"
-                   Height="32"
-                   VerticalContentAlignment="Center"
-                   IsEnabled="False"/>
-        </Grid>
-
-        <GroupBox x:Name="groupBox_RoundHolesLocation"
-                  Grid.Row="3"
-                  Header="Округлять положение отверстий:"
-                  Margin="0,0,0,8">
-            <Grid Margin="8,0,8,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-
-                <RadioButton x:Name="radioButton_RoundHolesLocationYes"
-                             Grid.Column="0"
-                             Content="Да"
-                             Width="45"
-                             Height="32"
-                             HorizontalAlignment="Center"
-                             VerticalAlignment="Center"
-                             VerticalContentAlignment="Center"
-                             IsChecked="False"
-                             Checked="radioButton_RoundHolesLocation_Checked"/>
-
-                <RadioButton x:Name="radioButton_RoundHolesLocationNo"
-                             Grid.Column="1"
-                             Content="Нет"
-                             Width="45"
-                             Height="32"
-                             HorizontalAlignment="Center"
-                             VerticalAlignment="Center"
-                             VerticalContentAlignment="Center"
-                             IsChecked="True"
-                             Checked="radioButton_RoundHolesLocation_Checked"/>
-            </Grid>
-        </GroupBox>
-
-        <Grid Grid.Row="4" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="240"/>
-                <ColumnDefinition Width="50"/>
-                <ColumnDefinition Width="30"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <Label x:Name="label_RoundHoleLocation"
-                   Grid.Column="0"
-                   Content="Округлять координаты отверстий до:"
-                   Height="32"
-                   VerticalContentAlignment="Center"
-                   IsEnabled="False"/>
-
-            <TextBox x:Name="textBox_RoundHoleLocationIncrement"
-                     Grid.Column="1"
-                     Text="5"
-                     Width="50"
-                     Height="32"
-                     VerticalContentAlignment="Center"
-                     HorizontalContentAlignment="Center"
-                     TextWrapping="Wrap"
-                     SpellCheck.IsEnabled="True"
-                     IsEnabled="False"/>
-
-            <Label x:Name="label_RoundHoleLocationMM"
-                   Grid.Column="2"
-                   Content="мм"
-                   Height="32"
-                   VerticalContentAlignment="Center"
-                   IsEnabled="False"/>
-        </Grid>
-
-        <GroupBox Grid.Row="5" Header="Привязка заданий и отверстий:" Margin="0,0,0,8">
-            <StackPanel Margin="8,2,8,8">
-                <CheckBox x:Name="checkBox_RebindToLevels"
-                          Content="Перепривязать к уровням"
-                          FontWeight="SemiBold" MinHeight="28"
-                          IsChecked="False"
-                          Checked="RebindToLevels_Changed"
-                          Unchecked="RebindToLevels_Changed"/>
-                <WrapPanel Margin="24,4,0,0">
-                    <RadioButton x:Name="rbt_RebindAutomatically"
-                                 Content="Автоматически (задания)" GroupName="RebindMode"
-                                 MinHeight="28" Margin="0,0,16,0"
-                                 IsChecked="True" IsEnabled="False"
-                                 Checked="RebindMode_Checked"/>
-                    <RadioButton x:Name="rbt_RebindSelectedLevel"
-                                 Content="К выбранному уровню" GroupName="RebindMode"
-                                 MinHeight="28" IsEnabled="False"
-                                 Checked="RebindMode_Checked"/>
-                </WrapPanel>
-                <Grid x:Name="panel_RebindLevel" Visibility="Collapsed" Margin="24,6,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Label Content="Уровень:" Target="{Binding ElementName=comboBox_RebindLevel}"
-                           VerticalContentAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="comboBox_RebindLevel" Grid.Column="1"
-                              MinHeight="32" DisplayMemberPath="DisplayName"
-                              SelectedValuePath="UniqueId"
-                              AutomationProperties.Name="Уровень для перепривязки"/>
-                </Grid>
-                <TextBlock x:Name="textBlock_RebindWarning" Visibility="Collapsed"
-                           Text="Для готовых отверстий выберите «В выбранных элементах» и «К выбранному уровню». Если уровень недоступен для записи, отверстие будет пересоздано. Положение сохраняется, округление не применяется."
-                           TextWrapping="Wrap" Margin="24,8,0,0"
-                           Foreground="{DynamicResource SubtleTextBrush}"/>
-            </StackPanel>
-        </GroupBox>
-
-        <CheckBox x:Name="checkBox_UpdaterOn"
-                  Grid.Row="6"
-                  Content="Обновлять отметки автоматически"
-                  Height="32"
-                  VerticalAlignment="Top"
-                  VerticalContentAlignment="Center"
-                  Margin="0,0,0,10">
-            <CheckBox.ToolTip>
-                <ToolTip MaxWidth="220">
+                <!-- Card 1: Scope -->
+                <Border Background="#FFFFFF"
+                        BorderBrush="{StaticResource CardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12,11"
+                        Margin="0,0,0,10">
                     <StackPanel>
-                        <TextBlock Text="Автообновление" FontWeight="Bold"/>
-                        <TextBlock Text="При активированной опции плагин будет обновлять значения параметров автоматически в фоновом режиме."
-                                   TextWrapping="Wrap"/>
+                        <TextBlock Text="ОБЛАСТЬ ОБРАБОТКИ"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource SubtleTextLocalBrush}"
+                                   Margin="0,0,0,9"/>
+
+                        <Border Background="{StaticResource SubtleSurfaceBrush}"
+                                BorderBrush="{StaticResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="3">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <RadioButton x:Name="rbt_AllProject"
+                                             Grid.Column="0"
+                                             GroupName="RefreshScope"
+                                             Content="Во всём проекте"
+                                             IsChecked="True"
+                                             Style="{StaticResource SegmentedTabStyle}"
+                                             Checked="RefreshScope_Checked"/>
+
+                                <RadioButton x:Name="rbt_SelectedItems"
+                                             Grid.Column="1"
+                                             GroupName="RefreshScope"
+                                             Content="В выбранных элементах"
+                                             Style="{StaticResource SegmentedTabStyle}"
+                                             Checked="RefreshScope_Checked"/>
+                            </Grid>
+                        </Border>
                     </StackPanel>
-                </ToolTip>
-            </CheckBox.ToolTip>
-        </CheckBox>
-        </Grid>
+                </Border>
+
+                <!-- Card 2: Rounding -->
+                <Border Background="#FFFFFF"
+                        BorderBrush="{StaticResource CardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12,11"
+                        Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="ОКРУГЛЕНИЕ"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource SubtleTextLocalBrush}"
+                                   Margin="0,0,0,9"/>
+
+                        <Grid MinHeight="28">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="checkBox_RoundHolesPosition"
+                                      Grid.Column="0"
+                                      Content="Отметки отверстий в стенах"
+                                      IsChecked="True"
+                                      VerticalAlignment="Center"
+                                      Style="{StaticResource CompactCheckBoxStyle}"
+                                      Checked="RoundHolesOption_Changed"
+                                      Unchecked="RoundHolesOption_Changed"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBox x:Name="textBox_RoundHolePositionIncrement"
+                                         Text="5"
+                                         Style="{StaticResource NumericBoxStyle}"
+                                         TextChanged="NumericInput_TextChanged"/>
+                                <TextBlock x:Name="label_RoundHolePositionMM"
+                                           Text="мм"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource SubtleTextLocalBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="5,0,0,0"
+                                           MinWidth="18"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Height="1"
+                                Background="{StaticResource CardBorderBrush}"
+                                Margin="0,9"/>
+
+                        <Grid MinHeight="28">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="checkBox_RoundHolesLocation"
+                                      Grid.Column="0"
+                                      Content="Координаты положения (X, Y)"
+                                      IsChecked="False"
+                                      VerticalAlignment="Center"
+                                      Style="{StaticResource CompactCheckBoxStyle}"
+                                      Checked="RoundHolesOption_Changed"
+                                      Unchecked="RoundHolesOption_Changed"/>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBox x:Name="textBox_RoundHoleLocationIncrement"
+                                         Text="5"
+                                         IsEnabled="False"
+                                         Style="{StaticResource NumericBoxStyle}"
+                                         TextChanged="NumericInput_TextChanged"/>
+                                <TextBlock x:Name="label_RoundHoleLocationMM"
+                                           Text="мм"
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource MutedTextBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="5,0,0,0"
+                                           MinWidth="18"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 3: Level Rebinding -->
+                <Border Background="#FFFFFF"
+                        BorderBrush="{StaticResource CardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12,11"
+                        Margin="0,0,0,10">
+                    <StackPanel>
+                        <TextBlock Text="ПРИВЯЗКА К УРОВНЯМ"
+                                   FontSize="11"
+                                   FontWeight="SemiBold"
+                                   Foreground="{StaticResource SubtleTextLocalBrush}"
+                                   Margin="0,0,0,9"/>
+
+                        <CheckBox x:Name="checkBox_RebindToLevels"
+                                  Content="Перепривязать к уровням"
+                                  IsChecked="False"
+                                  Style="{StaticResource CompactCheckBoxStyle}"
+                                  Checked="RebindToLevels_Changed"
+                                  Unchecked="RebindToLevels_Changed"/>
+                        <TextBlock Text="Применяется только к текущему запуску"
+                                   FontSize="11"
+                                   Foreground="{StaticResource MutedTextBrush}"
+                                   Margin="22,2,0,0"/>
+
+                        <StackPanel x:Name="panel_RebindDetails"
+                                    Visibility="Collapsed"
+                                    Margin="0,9,0,0">
+                            <Border Height="1"
+                                    Background="{StaticResource CardBorderBrush}"
+                                    Margin="0,0,0,9"/>
+
+                            <Border Background="{StaticResource SubtleSurfaceBrush}"
+                                    BorderBrush="{StaticResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="3">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <RadioButton x:Name="rbt_RebindAutomatically"
+                                                 Grid.Column="0"
+                                                 GroupName="RebindMode"
+                                                 Content="Автоматически (задания)"
+                                                 IsChecked="True"
+                                                 Style="{StaticResource SegmentedTabStyle}"
+                                                 Checked="RebindMode_Checked"/>
+
+                                    <RadioButton x:Name="rbt_RebindSelectedLevel"
+                                                 Grid.Column="1"
+                                                 GroupName="RebindMode"
+                                                 Content="К выбранному уровню"
+                                                 IsEnabled="False"
+                                                 Style="{StaticResource SegmentedTabStyle}"
+                                                 Checked="RebindMode_Checked"/>
+                                </Grid>
+                            </Border>
+
+                            <TextBlock x:Name="textBlock_RebindScopeHint"
+                                       Text="Выбор уровня доступен в режиме «В выбранных элементах»."
+                                       FontSize="11"
+                                       Foreground="{StaticResource SubtleTextLocalBrush}"
+                                       TextWrapping="Wrap"
+                                       Margin="0,7,0,0"/>
+
+                            <Grid x:Name="panel_RebindLevel"
+                                  Visibility="Collapsed"
+                                  Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="64"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Label Content="Уровень"
+                                       Target="{Binding ElementName=comboBox_RebindLevel}"
+                                       FontSize="12"
+                                       Foreground="{StaticResource SubtleTextLocalBrush}"
+                                       Padding="0"
+                                       VerticalAlignment="Center"/>
+                                <ComboBox x:Name="comboBox_RebindLevel"
+                                          Grid.Column="1"
+                                          DisplayMemberPath="DisplayName"
+                                          SelectedValuePath="UniqueId"
+                                          Style="{StaticResource CompactComboBoxStyle}"
+                                          SelectionChanged="RebindLevel_SelectionChanged"
+                                          AutomationProperties.Name="Уровень для перепривязки"/>
+                            </Grid>
+
+                            <Border x:Name="panel_RebindWarning"
+                                    Background="{StaticResource WarnBgBrush}"
+                                    BorderBrush="{StaticResource WarnBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10,8"
+                                    Margin="0,8,0,0">
+                                <TextBlock x:Name="textBlock_RebindWarning"
+                                           Text="Для готовых отверстий выберите «В выбранных элементах» и «К выбранному уровню». Если уровень недоступен для записи, отверстие будет пересоздано. Положение сохраняется, округление не применяется."
+                                           FontSize="11.5"
+                                           Foreground="{StaticResource WarnTextBrush}"
+                                           TextWrapping="Wrap"/>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 4: Background Updater -->
+                <Border Background="#FFFFFF"
+                        BorderBrush="{StaticResource CardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="12,11">
+                    <StackPanel>
+                        <CheckBox x:Name="checkBox_UpdaterOn"
+                                  Content="Обновлять отметки автоматически"
+                                  Style="{StaticResource CompactCheckBoxStyle}">
+                            <CheckBox.ToolTip>
+                                <ToolTip MaxWidth="240">
+                                    <StackPanel>
+                                        <TextBlock Text="Автообновление" FontWeight="Bold"/>
+                                        <TextBlock Text="При активированной опции плагин будет обновлять значения параметров автоматически в фоновом режиме."
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </ToolTip>
+                            </CheckBox.ToolTip>
+                        </CheckBox>
+                        <TextBlock Text="Фоновый апдейтер пересчитывает отметки при изменении отверстий в модели"
+                                   FontSize="11"
+                                   Foreground="{StaticResource MutedTextBrush}"
+                                   TextWrapping="Wrap"
+                                   Margin="22,2,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border x:Name="ValidationBanner"
+                        Visibility="Collapsed"
+                        Margin="0,10,0,0"
+                        Background="{StaticResource DangerBgBrush}"
+                        BorderBrush="{StaticResource DangerBorderSoftBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="10,8">
+                    <TextBlock x:Name="ValidationText"
+                               FontSize="11.5"
+                               FontWeight="Medium"
+                               Foreground="{StaticResource DangerBorderBrush}"
+                               TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
         </ScrollViewer>
 
-        <Grid Grid.Row="1" Margin="0,4,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="10"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-
-            <Button x:Name="btn_Ok"
-                    Grid.Column="1"
-                    Content="Ок"
-                    Width="100"
-                    Height="32"
-                    Padding="10,0,10,0"
-                    IsDefault="True"
-                    Click="btn_Ok_Click"/>
-
-            <Button x:Name="btn_Cancel"
-                    Grid.Column="3"
-                    Content="Отмена"
-                    Width="100"
-                    Height="32"
-                    Padding="10,0,10,0"
-                    IsCancel="True"
-                    Click="btn_Cancel_Click"
-                    Style="{StaticResource ButtonOutline}"/>
-        </Grid>
+        <Border Grid.Row="1"
+                Background="#FFFFFF"
+                BorderBrush="{StaticResource CardBorderBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="14,10">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="btn_Cancel"
+                        Content="Отмена"
+                        IsCancel="True"
+                        Click="btn_Cancel_Click"
+                        Style="{StaticResource FooterCancelButtonStyle}"
+                        Margin="0,0,8,0"/>
+                <Button x:Name="btn_Ok"
+                        Content="Обновить"
+                        IsDefault="True"
+                        Click="btn_Ok_Click"
+                        Style="{StaticResource FooterPrimaryButtonStyle}"/>
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>
