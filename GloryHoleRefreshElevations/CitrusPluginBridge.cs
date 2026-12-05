@@ -131,11 +131,22 @@ namespace GloryHoleRefreshElevations
             {
                 XYZ pt = (fi.Location as LocationPoint)?.Point ?? XYZ.Zero;
                 lines.Add(FormattableString.Invariant(
-                    $"{fi.UniqueId}|{fi.LevelId.GetHashCode()}|{pt.X:G17}|{pt.Y:G17}|{pt.Z:G17}|{fi.Pinned}"));
+                    $"{fi.UniqueId}|{ElementIdValue(fi.LevelId)}|{pt.X:G17}|{pt.Y:G17}|{pt.Z:G17}|{fi.Pinned}"));
             }
 
             string docKey = string.IsNullOrWhiteSpace(doc.PathName) ? doc.Title : doc.PathName;
             return AssistantRefreshContract.ComputePlanFingerprint(docKey, lines);
+        }
+
+        private static long ElementIdValue(ElementId? id)
+        {
+            if (id == null)
+                return -1L;
+#if REVIT_2024 || REVIT_2025 || REVIT_2026 || REVIT_2027
+            return id.Value;
+#else
+            return id.IntegerValue;
+#endif
         }
 
         private static JObject Inspect(Document doc, AssistantRefreshRequest req)

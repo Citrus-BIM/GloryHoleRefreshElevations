@@ -2,7 +2,7 @@
 	<PropertyGroup>
 		<AssemblyName>GloryHoleRefreshElevations</AssemblyName>
 		<RootNamespace>GloryHoleRefreshElevations</RootNamespace>
-		<CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+		<CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
 		<DebugSymbols>false</DebugSymbols>
 		<DebugType>none</DebugType>
 	</PropertyGroup>
