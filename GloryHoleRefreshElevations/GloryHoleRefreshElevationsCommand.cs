@@ -15,15 +15,15 @@ namespace GloryHoleRefreshElevations
     [Autodesk.Revit.Attributes.Transaction(Autodesk.Revit.Attributes.TransactionMode.Manual)]
     class GloryHoleRefreshElevationsCommand : IExternalCommand
     {
-        Guid heightOfBaseLevelGuid = new Guid("9f5f7e49-616e-436f-9acc-5305f34b6933");
-        Guid levelOffsetGuid = new Guid("515dc061-93ce-40e4-859a-e29224d80a10");
-        Guid intersectionPointWidthGuid = new Guid("8f2e4f93-9472-4941-a65d-0ac468fd6a5d");
-        Guid intersectionPointHeightGuid = new Guid("da753fe3-ecfa-465b-9a2c-02f55d0c2ff1");
+        private static readonly Guid heightOfBaseLevelGuid = new Guid("9f5f7e49-616e-436f-9acc-5305f34b6933");
+        private static readonly Guid levelOffsetGuid = new Guid("515dc061-93ce-40e4-859a-e29224d80a10");
+        private static readonly Guid intersectionPointWidthGuid = new Guid("8f2e4f93-9472-4941-a65d-0ac468fd6a5d");
+        private static readonly Guid intersectionPointHeightGuid = new Guid("da753fe3-ecfa-465b-9a2c-02f55d0c2ff1");
 
-        Guid gh_FamilyCode = new Guid("40bbbf16-4b6a-45e8-9896-620bb448db96");
+        private static readonly Guid gh_FamilyCode = new Guid("40bbbf16-4b6a-45e8-9896-620bb448db96");
 
         // Список допустимых значений параметра типа
-        HashSet<string> validCodes = new HashSet<string>
+        private static readonly HashSet<string> validCodes = new HashSet<string>
         {
             "111", "113", "115", // Пересечение_Стена_Прямоугольное
             "112", "114", "116", // Пересечение_Стена_Круглое
@@ -35,7 +35,7 @@ namespace GloryHoleRefreshElevations
         };
 
         // Список допустимых семейств
-        HashSet<string> validFamilies = new HashSet<string>
+        private static readonly HashSet<string> validFamilies = new HashSet<string>
         {
             "Пересечение_Стена_Прямоугольное",
             "Пересечение_Стена_Круглое",
@@ -115,36 +115,7 @@ namespace GloryHoleRefreshElevations
 
             if (refreshElevationsOptionButtonName == "rbt_AllProject")
             {
-                intersectionPointFamilyInstanceList = new FilteredElementCollector(doc)
-                    .OfCategory(BuiltInCategory.OST_GenericModel)
-                    .OfClass(typeof(FamilyInstance))
-                    .WhereElementIsNotElementType()
-                    .Cast<FamilyInstance>()
-                    .Where(ip =>
-                    {
-                        string? familyName = ip.Symbol?.Family?.Name;
-                        if (string.IsNullOrWhiteSpace(familyName))
-                            return false;
-
-                        string? familyCode = ip.Symbol!.get_Parameter(gh_FamilyCode)?.AsString()?.Trim();
-
-                        if (validFamilies.Contains(familyName!))
-                            return true;
-
-                        if (!string.IsNullOrWhiteSpace(familyCode) && validCodes.Contains(familyCode!))
-                            return true;
-
-                        return false;
-                    })
-                    .ToList();
-
-                intersectionPointWeandrevitList = new FilteredElementCollector(doc)
-                    .OfCategory(BuiltInCategory.OST_Windows)
-                    .OfClass(typeof(FamilyInstance))
-                    .WhereElementIsNotElementType()
-                    .Cast<FamilyInstance>()
-                    .Where(ip => OpeningRebindingRules.IsWindowFamily(ip.Symbol?.Family?.Name))
-                    .ToList();
+                (intersectionPointFamilyInstanceList, intersectionPointWeandrevitList) = CollectAllEligibleElements(doc);
             }
             else
             {
@@ -177,30 +148,146 @@ namespace GloryHoleRefreshElevations
                 }
             }
 
+            var report = RunRefreshPipeline(
+                doc,
+                intersectionPointFamilyInstanceList.Concat(intersectionPointWeandrevitList),
+                gridLines,
+                preferHostMaxDistFt,
+                rebind,
+                selectedOnly,
+                manual,
+                targetLevelId,
+                roundHolesPositionButtonName == "radioButton_RoundHolesPositionYes",
+                roundHolePositionIncrement,
+                roundHolesLocationButtonName == "radioButton_RoundHolesLocationYes",
+                roundHoleLocationIncrement,
+                dryRun: false);
+            ShowReport(report, sel, rebind);
+            return report.Failure == null ? Result.Succeeded : Result.Cancelled;
+        }
+
+        internal static bool IsEligibleGenericTaskOrHole(FamilyInstance ip)
+        {
+            string? familyName = ip?.Symbol?.Family?.Name;
+            if (string.IsNullOrWhiteSpace(familyName))
+                return false;
+            if (validFamilies.Contains(familyName!))
+                return true;
+            string? familyCode = ip!.Symbol!.get_Parameter(gh_FamilyCode)?.AsString()?.Trim();
+            return !string.IsNullOrWhiteSpace(familyCode) && validCodes.Contains(familyCode!);
+        }
+
+        internal static bool IsEligibleWindowOpening(FamilyInstance ip) =>
+            ip != null && IsCategory(ip, BuiltInCategory.OST_Windows)
+            && OpeningRebindingRules.IsWindowFamily(ip.Symbol?.Family?.Name);
+
+        internal static bool IsEligibleElement(FamilyInstance ip)
+        {
+            if (ip == null || !ip.IsValidObject)
+                return false;
+            if (IsCategory(ip, BuiltInCategory.OST_GenericModel))
+                return IsEligibleGenericTaskOrHole(ip);
+            return IsEligibleWindowOpening(ip);
+        }
+
+        internal static (List<FamilyInstance> GenericItems, List<FamilyInstance> WindowOpenings) CollectAllEligibleElements(Document doc)
+        {
+            List<FamilyInstance> generic = new FilteredElementCollector(doc)
+                .OfCategory(BuiltInCategory.OST_GenericModel)
+                .OfClass(typeof(FamilyInstance))
+                .WhereElementIsNotElementType()
+                .Cast<FamilyInstance>()
+                .Where(IsEligibleGenericTaskOrHole)
+                .ToList();
+
+            List<FamilyInstance> windows = new FilteredElementCollector(doc)
+                .OfCategory(BuiltInCategory.OST_Windows)
+                .OfClass(typeof(FamilyInstance))
+                .WhereElementIsNotElementType()
+                .Cast<FamilyInstance>()
+                .Where(ip => OpeningRebindingRules.IsWindowFamily(ip.Symbol?.Family?.Name))
+                .ToList();
+
+            return (generic, windows);
+        }
+
+        internal RebindReport ExecuteHeadless(
+            Document doc,
+            IEnumerable<FamilyInstance> instances,
+            bool rebind,
+            bool selectedScope,
+            bool manual,
+            string targetLevelUniqueId,
+            bool roundElevation,
+            double elevationStepMm,
+            bool roundLocation,
+            double locationStepMm,
+            bool dryRun)
+        {
+            double preferHostMaxDistFt = MmToFt(PREFER_HOST_MAX_DISTANCE_MM);
+            List<GridLine2D> gridLines = roundLocation
+                ? CollectAllGridLinesInHostXY(doc)
+                : new List<GridLine2D>();
+
+            return RunRefreshPipeline(
+                doc,
+                instances,
+                gridLines,
+                preferHostMaxDistFt,
+                rebind,
+                selectedScope,
+                manual,
+                targetLevelUniqueId,
+                roundElevation,
+                elevationStepMm,
+                roundLocation,
+                locationStepMm,
+                dryRun);
+        }
+
+        private RebindReport RunRefreshPipeline(
+            Document doc,
+            IEnumerable<FamilyInstance> instances,
+            List<GridLine2D> gridLines,
+            double preferHostMaxDistFt,
+            bool rebind,
+            bool selectedOnly,
+            bool manual,
+            string targetLevelId,
+            bool roundHeight,
+            double elevationStepMm,
+            bool roundLocation,
+            double locationStepMm,
+            bool dryRun)
+        {
+            string heightOption = roundHeight ? "radioButton_RoundHolesPositionYes" : "radioButton_RoundHolesPositionNo";
+            string locationOption = roundLocation ? "radioButton_RoundHolesLocationYes" : "radioButton_RoundHolesLocationNo";
             Action<FamilyInstance> refresh = instance =>
             {
                 bool opening = LevelRebindingService.IsFinishedOpening(instance);
                 if (opening && rebind && !OpeningRecreationUiPolicy.CanRecreate(rebind, selectedOnly, manual, targetLevelId))
                     throw new InvalidOperationException("Для перепривязки готовых отверстий выберите элементы и целевой уровень.");
-                string heightMode = OpeningRecreationUiPolicy.ShouldRound(
-                    roundHolesPositionButtonName == "radioButton_RoundHolesPositionYes", opening, rebind)
+                string heightMode = OpeningRecreationUiPolicy.ShouldRound(heightOption == "radioButton_RoundHolesPositionYes", opening, rebind)
                     ? "radioButton_RoundHolesPositionYes" : "radioButton_RoundHolesPositionNo";
-                string locationMode = OpeningRecreationUiPolicy.ShouldRound(
-                    roundHolesLocationButtonName == "radioButton_RoundHolesLocationYes", opening, rebind)
+                string locationMode = OpeningRecreationUiPolicy.ShouldRound(locationOption == "radioButton_RoundHolesLocationYes", opening, rebind)
                     ? "radioButton_RoundHolesLocationYes" : "radioButton_RoundHolesLocationNo";
                 if (IsCategory(instance, BuiltInCategory.OST_Windows))
-                    RefreshWeandrevit(instance, heightMode, roundHolePositionIncrement);
+                    RefreshWeandrevit(instance, heightMode, elevationStepMm);
                 else
                     RefreshIntersection(doc, instance, gridLines, preferHostMaxDistFt,
-                        heightMode, roundHolePositionIncrement, locationMode, roundHoleLocationIncrement);
+                        heightMode, elevationStepMm, locationMode, locationStepMm);
             };
-            var report = LevelRebindingService.Execute(doc,
-                intersectionPointFamilyInstanceList.Concat(intersectionPointWeandrevitList),
-                rebind, selectedOnly, manual, targetLevelId, refresh,
-                roundHolesPositionButtonName == "radioButton_RoundHolesPositionYes",
-                roundHolesLocationButtonName == "radioButton_RoundHolesLocationYes");
-            ShowReport(report, sel, rebind);
-            return report.Failure == null ? Result.Succeeded : Result.Cancelled;
+            return LevelRebindingService.Execute(
+                doc,
+                instances,
+                rebind,
+                selectedOnly,
+                manual,
+                targetLevelId,
+                refresh,
+                roundHeight,
+                roundLocation,
+                dryRun: dryRun);
         }
 
         private void RefreshIntersection(Document doc, FamilyInstance intersectionPoint,

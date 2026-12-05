@@ -18,6 +18,7 @@ namespace GloryHoleRefreshElevations
         public List<string> Details { get; } = new List<string>();
         public string? Failure { get; set; }
         public string? UpdaterRestoreFailure { get; set; }
+        public bool RollbackVerified { get; set; }
 
         public void Skip(ElementId id, string reason, string name, string? detail = null)
         {
@@ -62,7 +63,8 @@ namespace GloryHoleRefreshElevations
 
         public static RebindReport Execute(Document doc, IEnumerable<FamilyInstance> instances,
             bool rebind, bool selectedScope, bool manual, string targetLevelUniqueId, Action<FamilyInstance> refresh,
-            bool roundHeight, bool roundLocation, Func<FamilyInstance, OpeningReplacementMetadata>? captureMetadata = null)
+            bool roundHeight, bool roundLocation, Func<FamilyInstance, OpeningReplacementMetadata>? captureMetadata = null,
+            bool dryRun = false)
         {
             var report = new RebindReport();
             var afterCommit = new List<Action>();
@@ -106,8 +108,18 @@ namespace GloryHoleRefreshElevations
                             ProcessRefreshOnly(doc, instance, refresh, report);
                     }
                     // Counts are provisional until this succeeds. Dispose rolls back a started group.
-                    if (operation.Assimilate() != TransactionStatus.Committed)
-                        throw new InvalidOperationException("Операция не была сохранена.");
+                    if (dryRun)
+                    {
+                        afterCommit.Clear();
+                        if (operation.RollBack() != TransactionStatus.RolledBack)
+                            throw new InvalidOperationException("Не удалось откатить пробное обновление.");
+                        report.RollbackVerified = true;
+                    }
+                    else
+                    {
+                        if (operation.Assimilate() != TransactionStatus.Committed)
+                            throw new InvalidOperationException("Операция не была сохранена.");
+                    }
                 }
             }
             catch (Exception ex)

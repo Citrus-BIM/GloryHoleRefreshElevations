@@ -13,6 +13,9 @@
 		<PackageReference Include="System.Resources.Extensions" Version="8.0.0" IncludeAssets="build;compile" PrivateAssets="all" />
 	</ItemGroup>
 	<ItemGroup>
+		<PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+	</ItemGroup>
+	<ItemGroup>
 		<None Remove="App.config" />
 		<None Include="..\data\*" Link="data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
 		<Resource Include="Resources\citrus.ico" />

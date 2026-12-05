@@ -11,6 +11,7 @@
   <ItemGroup>
     <PackageReference Remove="Revit_All_Main_Versions_API_x64" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     <Compile Include="..\GloryHoleRefreshElevations\RebindLevelRules.cs" Link="RebindLevelRules.cs" />
@@ -26,6 +27,7 @@
     <Compile Include="..\GloryHoleRefreshElevations\OpeningReplacementDependencyPolicy.cs" Link="Production\OpeningReplacementDependencyPolicy.cs" />
     <Compile Include="..\GloryHoleRefreshElevations\RefreshGeometryRules.cs" Link="Production\RefreshGeometryRules.cs" />
     <Compile Include="..\GloryHoleRefreshElevations\GloryHoleRefreshElevationsSettings.cs" Link="Production\GloryHoleRefreshElevationsSettings.cs" />
+    <Compile Include="..\GloryHoleRefreshElevations\AssistantRefreshContract.cs" Link="Production\AssistantRefreshContract.cs" />
   </ItemGroup>
   <ItemGroup><Compile Include="..\GloryHoleRefreshElevations\OpeningRefreshRules.cs" Link="Production\OpeningRefreshRules.cs" /></ItemGroup>
 </Project>

@@ -340,6 +340,21 @@ namespace GloryHoleRefreshElevations.Tests
         }
 
         [Fact]
+        public void RebindDryRunRollsBackAndRestoresOriginalPlacement()
+        {
+            var model = new Model();
+            FamilyInstance item = model.Create("task");
+            var report = model.RunDry(item);
+
+            Assert.Null(report.Failure);
+            Assert.True(report.RollbackVerified);
+            Assert.Equal(1, report.Changed);
+            Assert.Equal(model.Original.Id, item.LevelId);
+            Assert.Equal(model.Original.Id, item.get_Parameter(BuiltInParameter.FAMILY_LEVEL_PARAM).AsElementId());
+            Assert.Equal(15, ((LocationPoint)item.Location).Point.Z, 8);
+        }
+
+        [Fact]
         public void FatalRegenerationRollsBackTheOperationAndStopsReadingTheDocument()
         {
             var model = new Model();
@@ -448,6 +463,8 @@ namespace GloryHoleRefreshElevations.Tests
                 => LevelRebindingService.Execute(Document, items, true, true, false, null, Refresh, false, false);
             internal RebindReport Run(IEnumerable<FamilyInstance> items, Action<FamilyInstance> refresh)
                 => LevelRebindingService.Execute(Document, items, true, true, true, Target.UniqueId, refresh, false, false);
+            internal RebindReport RunDry(params FamilyInstance[] items)
+                => LevelRebindingService.Execute(Document, items, true, true, true, Target.UniqueId, Refresh, false, false, dryRun: true);
             private void Refresh(FamilyInstance item)
             {
                 if (OpeningElevationService.GetProfile(item) != RebindTaskProfile.Unsupported)
