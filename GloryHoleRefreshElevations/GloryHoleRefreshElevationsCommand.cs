@@ -89,7 +89,6 @@ namespace GloryHoleRefreshElevations
 
             GloryHoleRefreshElevationsWPF gloryHoleRefreshElevationsWPF = new GloryHoleRefreshElevationsWPF(LevelRebindingService.CollectLevels(doc));
             new WindowInteropHelper(gloryHoleRefreshElevationsWPF).Owner = commandData!.Application.MainWindowHandle;
-            gloryHoleRefreshElevationsWPF.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             gloryHoleRefreshElevationsWPF.ShowDialog();
             if (gloryHoleRefreshElevationsWPF.DialogResult != true)
                 return Result.Cancelled;
